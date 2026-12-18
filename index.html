@@ -623,7 +623,7 @@ function showStart(){
   + '<div class="hero"><div>'
   +   '<span class="subject-pill">'+icon('computer')+' المهارات الرقمية · الصف الرابع الابتدائي</span>'
   +   '<h1 class="game-title"><span class="t-pink">مغامرة البطلة</span> <span class="t-teal">الرقمية</span><br><span class="t-purple">اختبر نفسك</span></h1>'
-  +   '<div><span class="teacher">'+icon('star')+' إعداد المعلمة: أزهار آل عصفور · نسخة الشهادة PDF</span></div>'
+  +   '<div><span class="teacher">'+icon('star')+' إعداد المعلمة: أزهار آل عصفور</span></div>'
   +   '<p class="story">فيروس الفوضى بعثر <b>نجوم المعرفة</b> في خمسة عوالم ملوّنة! ساعدِي البطلة <b>نور</b> ومساعدها الشخصي <b>سيد حاسوب</b> على الإجابة عن الأسئلة، وجمع النجوم، والفوز بشارة في كل عالم.</p>'
   + '</div>'
   + '<div class="hero-chars">'
@@ -970,7 +970,7 @@ function renderCertificate(done){
   x.strokeStyle='#f59e0b'; x.lineWidth=5; x.beginPath(); x.moveTo(W/2-330,425); x.lineTo(W/2+330,425); x.stroke();
   if(state.classroom) txt('الصف: '+state.classroom,475,38,'#0f766e',true);
   txt('لإتمامها مغامرة جمع نجوم المعرفة في العوالم الخمسة بذكاء وشجاعة',545,37,'#374151',false);
-  var stats=[[String(totalPoints()),'مجموع النقاط'],[totalStars()+'/30','إجابة صحيحة ونجمة'],['5','شارات مكتسبة']];
+  var stats=[[String(totalPoints()),'مجموع النقاط'],[String(totalStars()),'إجابة صحيحة من 30'],['5','شارات مكتسبة']];
   for(var i=0;i<3;i++){
     var bx=W/2+(1-i)*330-145;
     x.fillStyle='#ffffff'; rr(bx,600,290,130,24); x.fill();
@@ -978,8 +978,8 @@ function renderCertificate(done){
     x.fillStyle='#6d28d9'; x.font='700 52px "Segoe UI",Tahoma,Arial,sans-serif'; x.textAlign='center'; x.fillText(stats[i][0],bx+145,645);
     x.fillStyle='#4b5563'; x.font='400 30px "Segoe UI",Tahoma,Arial,sans-serif'; x.fillText(stats[i][1],bx+145,700);
   }
-  txt(STAGES.slice(0,3).map(function(s){ return s.badge; }).join('  ★  '),785,33,'#b45309',true);
-  txt(STAGES.slice(3).map(function(s){ return s.badge; }).join('  ★  '),840,33,'#b45309',true);
+  txt(STAGES.slice(0,3).map(function(s){ return s.badge; }).join('  -  '),785,33,'#b45309',true);
+  txt(STAGES.slice(3).map(function(s){ return s.badge; }).join('  -  '),840,33,'#b45309',true);
   x.textAlign='center';
   x.fillStyle='#4b5563'; x.font='400 30px "Segoe UI",Tahoma,Arial,sans-serif';
   x.fillText('إعداد المعلمة',W-430,925); x.fillText('تاريخ الإنجاز',430,925);
@@ -996,8 +996,8 @@ function renderCertificate(done){
     im.onerror=function(){ if(--pending===0) finish(); };
     im.src=el.src;
   }
-  drawImg(imgs[0],85,165);
-  drawImg(imgs[1],W-250,165);
+  drawImg(imgs[0],W-250,165);
+  drawImg(imgs[1],85,165);
   if(pending===0) finish();
 }
 function saveBlob(blob,fileName,title){
@@ -1065,8 +1065,10 @@ function showCertificate(){
   +   '<div class="c-subject">المهارات الرقمية · الصف الرابع الابتدائي · لعبة «مغامرة البطلة الرقمية – اختبر نفسك»</div>'
   +   '<h2>شهادة تقدير البطلة الرقمية</h2>'
   +   '<p>تُمنح هذه الشهادة بكل فخر إلى البطلة</p>'
-  +   '<div><span class="c-name">'+esc(name)+'</span></div>'
+  +   '<div class="c-name-row cert-chars"><div class="char mr">'+mrImg()+'</div>'
+  +   '<div class="c-name-block"><div><span class="c-name">'+esc(name)+'</span></div>'
   +   (state.classroom?'<div><span class="c-class">الصف: '+esc(state.classroom)+'</span></div>':'')
+  +   '</div><div class="char noor">'+nourImg()+'</div></div>'
   +   '<p>لإتمامها مغامرة جمع نجوم المعرفة في العوالم الخمسة، وإجابتها عن أسئلة «اختبر نفسك» في الحاسب والكلمات والإنترنت الآمن والخوارزميات وسكراتش بذكاء وشجاعة.</p>'
   +   '<div class="c-stats">'
   +     '<div class="c-stat"><b>'+totalPoints()+'</b>مجموع النقاط</div>'
@@ -1074,7 +1076,6 @@ function showCertificate(){
   +     '<div class="c-stat"><b>5</b>شارات مكتسبة</div>'
   +   '</div>'
   +   '<div class="c-badges">'+badges+'</div>'
-  +   '<div class="cert-chars"><div class="char noor">'+nourImg()+'</div><div class="char mr">'+mrImg()+'</div></div>'
   +   '<div class="c-foot">'
   +     '<div class="c-sign"><div class="role">إعداد المعلمة</div><div class="sig">أزهار آل عصفور</div></div>'
   +     '<div class="c-sign"><div class="role">تاريخ الإنجاز</div><div class="sig" style="color:var(--purple-d);font-size:1.25rem">'+esc(dateStr)+'</div></div>'
