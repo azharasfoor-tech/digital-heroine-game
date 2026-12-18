@@ -947,6 +947,73 @@ function finishStage(){
 }
 
 /* ================= certificate ================= */
+function downloadCertificate(){
+  var name=state.name||'بطلتنا الرقمية';
+  var dateStr='';
+  try{ dateStr=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'long',day:'numeric'}); }
+  catch(e){ dateStr=new Date().toLocaleDateString(); }
+  var W=1600,H=1130;
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var x=cv.getContext('2d');
+  function rr(a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+  function txt(s,y,size,color,bold){ x.fillStyle=color; x.font=(bold?'700 ':'400 ')+size+'px "Segoe UI",Tahoma,Arial,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,W/2,y); }
+  var g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#fff7fb'); g.addColorStop(1,'#eef2ff');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='#7c3aed'; x.lineWidth=10; rr(35,35,W-70,H-70,36); x.stroke();
+  x.strokeStyle='#f59e0b'; x.lineWidth=4; rr(58,58,W-116,H-116,28); x.stroke();
+  txt('المهارات الرقمية · الصف الرابع الابتدائي · مغامرة البطلة الرقمية',120,34,'#6d28d9',true);
+  txt('شهادة تقدير البطلة الرقمية',205,72,'#4c1d95',true);
+  txt('تُمنح هذه الشهادة بكل فخر إلى البطلة',285,38,'#374151',false);
+  txt(name,370,84,'#db2777',true);
+  x.strokeStyle='#f59e0b'; x.lineWidth=5; x.beginPath(); x.moveTo(W/2-330,425); x.lineTo(W/2+330,425); x.stroke();
+  if(state.classroom) txt('الصف: '+state.classroom,475,38,'#0f766e',true);
+  txt('لإتمامها مغامرة جمع نجوم المعرفة في العوالم الخمسة بذكاء وشجاعة',545,37,'#374151',false);
+  var stats=[[String(totalPoints()),'مجموع النقاط'],[totalStars()+' من 30','إجابة صحيحة ونجمة'],['5','شارات مكتسبة']];
+  for(var i=0;i<3;i++){
+    var bx=W/2+(1-i)*330-145;
+    x.fillStyle='#ffffff'; rr(bx,600,290,130,24); x.fill();
+    x.strokeStyle='#ddd6fe'; x.lineWidth=3; rr(bx,600,290,130,24); x.stroke();
+    x.fillStyle='#6d28d9'; x.font='700 52px "Segoe UI",Tahoma,Arial,sans-serif'; x.textAlign='center'; x.fillText(stats[i][0],bx+145,645);
+    x.fillStyle='#4b5563'; x.font='400 30px "Segoe UI",Tahoma,Arial,sans-serif'; x.fillText(stats[i][1],bx+145,700);
+  }
+  var badgeText=STAGES.map(function(s){ return s.badge; }).join('  ★  ');
+  txt(badgeText,800,34,'#b45309',true);
+  x.textAlign='center';
+  x.fillStyle='#4b5563'; x.font='400 30px "Segoe UI",Tahoma,Arial,sans-serif';
+  x.fillText('إعداد المعلمة',W-300,905); x.fillText('تاريخ الإنجاز',300,905);
+  x.fillStyle='#db2777'; x.font='700 44px "Segoe UI",Tahoma,Arial,sans-serif'; x.fillText('أزهار آل عصفور',W-300,965);
+  x.fillStyle='#4c1d95'; x.font='700 36px "Segoe UI",Tahoma,Arial,sans-serif'; x.fillText(dateStr,300,965);
+  function finish(){
+    cv.toBlob(function(blob){
+      var fileName='شهادة-البطلة-الرقمية.png';
+      try{
+        var file=new File([blob],fileName,{type:'image/png'});
+        if(navigator.canShare && navigator.canShare({files:[file]})){
+          navigator.share({files:[file],title:'شهادة البطلة الرقمية'}).catch(function(){});
+          return;
+        }
+      }catch(e){}
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a'); a.href=url; a.download=fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+    },'image/png');
+  }
+  var imgs=document.querySelectorAll('.cert-chars img');
+  var pending=0;
+  function drawImg(el,dx,dy,dw){
+    if(!el) return;
+    pending++;
+    var im=new Image();
+    im.onload=function(){ var dh=dw*im.height/im.width; x.drawImage(im,dx,dy-dh,dw,dh); if(--pending===0) finish(); };
+    im.onerror=function(){ if(--pending===0) finish(); };
+    im.src=el.src;
+  }
+  drawImg(imgs[0],95,H-85,150);
+  drawImg(imgs[1],W-245,H-85,150);
+  if(pending===0) finish();
+}
+
 function showCertificate(){
   setTopLeft(scoreChips());
   var name=state.name||'بطلتنا الرقمية';
@@ -981,14 +1048,18 @@ function showCertificate(){
   +     '<div class="c-sign"><div class="role">تاريخ الإنجاز</div><div class="sig" style="color:var(--purple-d);font-size:1.25rem">'+esc(dateStr)+'</div></div>'
   +   '</div>'
   + '</div></div>'
-  + '<p class="muted no-print" style="text-align:center;font-weight:700;margin:16px 0 0">زر الطباعة يعرض الشهادة وحدها جاهزة للطباعة من متصفحكِ أو جهازكِ.</p>'
+  + '<p class="muted no-print" style="text-align:center;font-weight:700;margin:16px 0 0">حمّلي شهادتكِ كصورة لحفظها أو إرسالها إلى معلمتكِ، أو جهّزيها للطباعة.</p>'
   + '<div class="end-actions no-print">'
-  +   '<button type="button" class="btn btn-pink" id="print-btn">'+icon('print')+' تجهيز الشهادة للطباعة</button>'
+  +   '<button type="button" class="btn btn-pink" id="download-btn">'+icon('trophy')+' تحميل الشهادة كصورة</button>'
+  +   '<button type="button" class="btn btn-orange" id="print-btn">'+icon('print')+' تجهيز الشهادة للطباعة</button>'
   +   '<button type="button" class="btn btn-teal" id="map-btn2">'+icon('map')+' خريطة المغامرة</button>'
   +   '<button type="button" class="btn btn-ghost" id="again-btn">'+icon('replay')+' اللعب من جديد</button>'
   + '</div>'
   + '</section>';
   confetti(60);
+  document.getElementById('download-btn').addEventListener('click',function(){
+    sClick(); downloadCertificate();
+  });
   document.getElementById('print-btn').addEventListener('click',function(){
     sClick(); document.body.classList.add('print-mode'); window.scrollTo(0,0);
   });
