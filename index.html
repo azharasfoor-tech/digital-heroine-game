@@ -124,7 +124,7 @@ h1,h2,h3{margin:0;line-height:1.25}
   background-repeat:no-repeat;background-position:left 18px center;background-size:24px}
 .class-field select:invalid{color:#a79fd0}
 .class-field select option{color:var(--ink);font-weight:700}
-.class-field select.field-error{border-color:var(--red);background-color:#fff5f5;animation:shake .45s}
+.class-field select.field-error,.name-field input.field-error{border-color:var(--red);background-color:#fff5f5;animation:shake .45s}
 .class-alert{display:none;flex:1 1 100%;background:#fff6e5;border:3px solid #ffd28a;border-radius:18px;
   padding:13px 18px;font-size:1.12rem;font-weight:800;line-height:1.65;color:#8a5200}
 .class-alert.show{display:block;animation:pop .35s ease}
@@ -537,7 +537,7 @@ var STAGES = [
      why:'أحسنت! عدد الخطوط البنفسجية المتقطعة 5 خطوط، وعدد خطوات الفراغات بينها 30 خطوة.'}
   ]}
 ];
-var PRAISE = ['رائع يا بطلة! إجابة صحيحة تماماً.','عبقرية! لقد أبهرتِ سيد حاسوب.','ممتاز! نجمة جديدة تلمع في سمائنا.','صحيح مئة بالمئة، واصلي التألق!','أحسنتِ! فيروس الفوضى يتراجع أمام ذكائكِ.'];
+var PRAISE = ['رائع يا بطلة! إجابة صحيحة تماماً.','عبقرية! لقد أبهرتِ سيد حاسوب.','ممتاز! نجمة جديدة تلمع في سمائنا.','صحيح مئة بالمئة، واصلي التألق!','أحسنتِ! سارق النجوم يهرب أمام ذكائكِ.'];
 var ENCOURAGE = ['محاولة شجاعة يا بطلة! تعلّمنا شيئاً جديداً الآن.','لا بأس أبداً، كل بطلات المعرفة يخطئن ثم يتعلّمن.','قريبة جداً! انظري إلى الإجابة الصحيحة وتذكّريها.','محاولة جميلة، والسؤال التالي فرصتكِ للتألق.'];
 
 /* ================= state (in-session progress) ================= */
@@ -624,7 +624,7 @@ function showStart(){
   +   '<span class="subject-pill">'+icon('computer')+' المهارات الرقمية · الصف الرابع الابتدائي</span>'
   +   '<h1 class="game-title"><span class="t-pink">مغامرة البطلة</span> <span class="t-teal">الرقمية</span><br><span class="t-purple">اختبر نفسك</span></h1>'
   +   '<div><span class="teacher">'+icon('star')+' إعداد المعلمة: أزهار آل عصفور</span></div>'
-  +   '<p class="story">فيروس الفوضى بعثر <b>نجوم المعرفة</b> في خمسة عوالم ملوّنة! ساعدِي البطلة <b>نور</b> ومساعدها الشخصي <b>سيد حاسوب</b> على الإجابة عن الأسئلة، وجمع النجوم، والفوز بشارة في كل عالم.</p>'
+  +   '<p class="story">سارق النجوم سرق <b>نجوم المعرفة</b> وأخفاها في خمسة عوالم ملوّنة! ساعدِي البطلة <b>نور</b> ومساعدها الشخصي <b>سيد حاسوب</b> على الإجابة عن الأسئلة، وجمع النجوم، والفوز بشارة في كل عالم.</p>'
   + '</div>'
   + '<div class="hero-chars">'
   +   '<svg class="island-base" viewBox="0 0 440 90" aria-hidden="true"><ellipse cx="220" cy="46" rx="205" ry="40" fill="#7fe0b2"/><ellipse cx="220" cy="36" rx="185" ry="34" fill="#a9f0c9"/><circle cx="70" cy="34" r="7" fill="#ff8fb5"/><circle cx="368" cy="30" r="8" fill="#ffc93c"/><circle cx="330" cy="48" r="6" fill="#ff8fb5"/><circle cx="108" cy="50" r="6" fill="#fff"/></svg>'
@@ -644,7 +644,6 @@ function showStart(){
   +   '<div class="class-alert" id="class-alert" role="alert">اختاري صفكِ أولاً يا بطلة، ثم ابدئي المغامرة.</div>'
   +   '<div class="name-actions">'
   +     '<button class="btn btn-pink" type="button" id="start-btn">ابدئي المغامرة</button>'
-  +     '<button class="btn btn-ghost" type="button" id="skip-btn">تخطّي الاسم</button>'
   +   '</div>'
   + '</div>'
   + '<div class="how">'
@@ -681,13 +680,24 @@ function showStart(){
     sClick();
   });
   document.getElementById('start-btn').addEventListener('click',function(){
+    var nameInput=document.getElementById('student-name');
+    if(!nameInput.value.trim()){
+      classAlert.textContent='اكتبي اسمكِ أولاً يا بطلة، ثم ابدئي المغامرة.';
+      nameInput.classList.remove('field-error');
+      void nameInput.offsetWidth;
+      nameInput.classList.add('field-error');
+      nameInput.setAttribute('aria-invalid','true');
+      classAlert.classList.add('show');
+      sWrong(); nameInput.focus();
+      classAlert.scrollIntoView({behavior:'smooth',block:'nearest'});
+      return;
+    }
+    nameInput.classList.remove('field-error');
+    nameInput.removeAttribute('aria-invalid');
+    classAlert.textContent='اختاري صفكِ أولاً يا بطلة، ثم ابدئي المغامرة.';
     if(!chosenClass()) return;
-    state.name=document.getElementById('student-name').value.trim();
+    state.name=nameInput.value.trim();
     sFanfare(); showMap();
-  });
-  document.getElementById('skip-btn').addEventListener('click',function(){
-    if(!chosenClass()) return;
-    state.name=''; sClick(); showMap();
   });
   document.getElementById('student-name').addEventListener('keydown',function(e){
     if(e.key==='Enter') document.getElementById('start-btn').click();
@@ -709,10 +719,10 @@ function showMap(){
   var greeting = state.name
     ? 'مرحباً بالبطلة <b>'+esc(state.name)+'</b>'+classText+'! ' + (allDone
         ? 'لقد جمعتِ نجوم المعرفة كلها، أنتِ بطلة رقمية حقيقية!'
-        : 'فيروس الفوضى ينتظرنا في «'+nextStage.title+'»، هل أنتِ مستعدة؟')
+        : 'سارق النجوم ينتظرنا في «'+nextStage.title+'»، هل أنتِ مستعدة؟')
     : 'مرحباً يا بطلة'+classText+'! ' + (allDone
         ? 'لقد جمعتِ نجوم المعرفة كلها، أنتِ بطلة رقمية حقيقية!'
-        : 'فيروس الفوضى ينتظرنا في «'+nextStage.title+'»، هل أنتِ مستعدة؟');
+        : 'سارق النجوم ينتظرنا في «'+nextStage.title+'»، هل أنتِ مستعدة؟');
   var islands = STAGES.map(function(s,i){
     var pos=ISLAND_POS[i], done=state.best[s.id]!==undefined, open=s.id<=state.unlocked;
     var cls='island'+(!open?' locked':(done?' done':' available'));
