@@ -836,7 +836,7 @@ function showMap(){
   + '</div>'
   + (state.mode==='group' ? '<div class="card shelf"><h3>جدول نقاط المجموعات</h3>'+groupTableHtml(null)+'</div>' : '')
   + '<div class="card shelf"><h3>'+(state.mode==='group'?'رفّ شارات المجموعات':'رفّ شاراتي')+'</h3>'
-  + '<p class="sub">شارة ذهبية عند 6 إجابات صحيحة، وفضية عند 4 أو 5، وبرونزية عند أقل من ذلك. أعيدي أي عالم لتحسين شارتكِ!</p>'
+  + '<p class="sub">شارة ذهبية عند 6 إجابات صحيحة، وفضية عند 4 أو 5، وبرونزية عند أقل من ذلك. '+(state.mode==='group'?'أعدن أي عالم لتحسين نتيجتكنّ!':'أعيدي أي عالم لتحسين شارتكِ!')+'</p>'
   + '<div class="badges-row">'+shelf+'</div>'
   + '<div class="map-actions">'
   +   (allDone?'<button class="btn btn-orange" type="button" id="cert-btn">'+icon('trophy')+' شهادة البطلة الرقمية</button>':'')
@@ -972,13 +972,14 @@ function answer(opt, btn){
     sCorrect(); confetti(34);
     app.querySelectorAll('.mr-row .char').forEach(function(c){ c.classList.remove('wave-tilt','float-b'); c.classList.add('jump'); });
     fb.className='feedback show good';
-    fb.innerHTML='<div class="fb-title">'+(turnGroup?'أحسنتِ يا مجموعة '+turnGroup.name+'! ':'')+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'<span class="plus">+100 نقطة ونجمة</span></div>'+q.why;
+    fb.innerHTML='<div class="fb-title">'+(turnGroup?'أحسنتنّ يا مجموعة '+turnGroup.name+'! ':'')+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'<span class="plus">+100 نقطة ونجمة</span></div>'+q.why;
   }else{
     sWrong();
     fb.className='feedback show bad';
     fb.innerHTML='<div class="fb-title">'+(turnGroup?'محاولة شجاعة يا مجموعة '+turnGroup.name+'! ':'')+ENCOURAGE[Math.floor(Math.random()*ENCOURAGE.length)]+'</div>'
       +'الإجابة الصحيحة هي: <b>'+run.correctText+'</b>. '+q.why;
   }
+  setTopLeft(scoreChips());
   var hintBtn=document.getElementById('hint-btn'); if(hintBtn) hintBtn.disabled=true;
   var last=run.qIndex===stage.questions.length-1;
   document.getElementById('next-row').innerHTML=
