@@ -129,6 +129,20 @@ h1,h2,h3{margin:0;line-height:1.25}
   padding:13px 18px;font-size:1.12rem;font-weight:800;line-height:1.65;color:#8a5200}
 .class-alert.show{display:block;animation:pop .35s ease}
 .name-actions{display:flex;gap:10px;flex-wrap:wrap;flex:1 1 100%}
+.mode-field{flex:1 1 100%}
+.mode-field>span{display:block;font-weight:800;font-size:1.16rem;margin-bottom:8px}
+.mode-toggle{display:flex;gap:10px;flex-wrap:wrap}
+.mode-btn{flex:1 1 200px;border:3px solid #e4dcff;background:#fbfaff;color:var(--ink);border-radius:18px;padding:14px 18px;font-size:1.2rem;font-weight:800;cursor:pointer;font-family:inherit}
+.mode-btn.selected{border-color:var(--pink);background:#fff0f6;color:var(--pink-d);box-shadow:var(--shadow-sm)}
+.mode-btn small{display:block;font-size:.95rem;font-weight:700;color:var(--muted);margin-top:3px}
+.turn-banner{margin-top:16px;border-radius:20px;padding:16px 20px;text-align:center;color:#fff;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:800;box-shadow:var(--shadow-sm)}
+.turn-banner small{display:block;font-size:1.05rem;font-weight:700;opacity:.95}
+.group-table{width:100%;border-collapse:separate;border-spacing:0 8px;margin-top:14px;font-size:1.15rem;font-weight:800}
+.group-table th{color:var(--muted);font-size:1rem;padding:4px 10px}
+.group-table td{background:#fbfaff;padding:12px 10px;border-top:2px solid #efe8ff;border-bottom:2px solid #efe8ff}
+.group-table td:first-child{border-inline-start:2px solid #efe8ff;border-radius:0 14px 14px 0}
+.group-table td:last-child{border-inline-end:2px solid #efe8ff;border-radius:14px 0 0 14px}
+.group-dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-inline-end:8px;vertical-align:-2px}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
 .how .step{background:rgba(255,255,255,.94);border-radius:22px;padding:18px;box-shadow:var(--shadow-sm);
   display:flex;gap:13px;align-items:flex-start}
@@ -541,8 +555,45 @@ var PRAISE = ['رائع يا بطلة! إجابة صحيحة تماماً.','ع�
 var ENCOURAGE = ['محاولة شجاعة يا بطلة! تعلّمنا شيئاً جديداً الآن.','لا بأس أبداً، كل بطلات المعرفة يخطئن ثم يتعلّمن.','قريبة جداً! انظري إلى الإجابة الصحيحة وتذكّريها.','محاولة جميلة، والسؤال التالي فرصتكِ للتألق.'];
 
 /* ================= state (in-session progress) ================= */
+var GROUPS=[
+  {name:'الفراشات',color:'#ec3e8f',color2:'#ff8fb5'},
+  {name:'المتألقات',color:'#f59e0b',color2:'#ffc93c'},
+  {name:'المبدعات',color:'#7c4dff',color2:'#b388ff'},
+  {name:'المبتكرات',color:'#0ea5a4',color2:'#2dd4bf'},
+  {name:'المتميزات',color:'#2f9df4',color2:'#7cc7ff'}
+];
+function freshGroupScores(){ var o={}; GROUPS.forEach(function(g){ o[g.name]={points:0,correct:0,turns:0}; }); return o; }
+function groupTurnSequence(count){
+  var seq=[];
+  while(seq.length<count){
+    var cycle=shuffle(GROUPS);
+    if(seq.length && cycle[0].name===seq[seq.length-1].name){ var t=cycle[0]; cycle[0]=cycle[1]; cycle[1]=t; }
+    seq=seq.concat(cycle);
+  }
+  return seq.slice(0,count);
+}
+function groupTableHtml(stageCorrect){
+  var rows=GROUPS.slice().sort(function(a,b){
+    var d=state.groupScores[b.name].points-state.groupScores[a.name].points;
+    return d!==0?d:state.groupScores[b.name].correct-state.groupScores[a.name].correct;
+  }).map(function(g,i){
+    var sc=state.groupScores[g.name];
+    return '<tr><td>'+(i+1)+'</td><td style="text-align:start"><span class="group-dot" style="background:'+g.color+'"></span>مجموعة '+g.name+'</td>'
+      +(stageCorrect?'<td>'+(stageCorrect[g.name]||0)+' من 6</td>':'')
+      +'<td>'+sc.correct+'</td><td>'+sc.points+' نقطة</td></tr>';
+  }).join('');
+  return '<table class="group-table"><thead><tr><th>الترتيب</th><th style="text-align:start">المجموعة</th>'
+    +(stageCorrect?'<th>صحيحة في هذا العالم</th>':'')
+    +'<th>إجابات صحيحة</th><th>مجموع النقاط</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function winningGroup(){
+  return GROUPS.slice().sort(function(a,b){
+    var d=state.groupScores[b.name].points-state.groupScores[a.name].points;
+    return d!==0?d:state.groupScores[b.name].correct-state.groupScores[a.name].correct;
+  })[0];
+}
 var state = {
-  name:'', classroom:'', sound:true,
+  name:'', classroom:'', sound:true, mode:'solo', groupScores:freshGroupScores(),
   unlocked:1,                 /* highest stage number open */
   best:{},                    /* stageId -> best correct count */
   run:null                    /* {stage, qIndex, correct, points, answered, order} */
@@ -605,6 +656,11 @@ renderSoundBtn();
 
 function setTopLeft(html){ document.getElementById('top-left').innerHTML=html||''; }
 function scoreChips(){
+  if(state.mode==='group'){
+    var gp=0,gc=0; GROUPS.forEach(function(g){ gp+=state.groupScores[g.name].points; gc+=state.groupScores[g.name].correct; });
+    return '<span class="chip">'+icon('star')+'<span class="num">'+gc+'</span> إجابة صحيحة للمجموعات</span>'
+         + '<span class="chip"><span aria-hidden="true" style="color:var(--pink-d);font-size:1.15rem">●</span><span class="num">'+gp+'</span> نقطة</span>';
+  }
   return '<span class="chip">'+icon('star')+'<span class="num">'+totalStars()+'</span> نجمة</span>'
        + '<span class="chip"><span aria-hidden="true" style="color:var(--pink-d);font-size:1.15rem">●</span><span class="num">'+totalPoints()+'</span> نقطة</span>';
 }
@@ -632,7 +688,11 @@ function showStart(){
   +   '<div class="char mr wave-tilt" style="animation-delay:.45s">'+mrImg()+'</div>'
   + '</div></div>'
   + '<div class="card name-card">'
-  +   '<div class="name-field"><label for="student-name">ما اسمكِ يا بطلة؟ <span class="muted">(اختياري، سيظهر على شهادتكِ)</span></label>'
+  +   '<div class="mode-field"><span>كيف ستلعبن؟</span><div class="mode-toggle" role="group" aria-label="طريقة اللعب">'
+  +     '<button type="button" class="mode-btn'+(state.mode==='solo'?' selected':'')+'" id="mode-solo" aria-pressed="'+(state.mode==='solo')+'">لعب فردي<small>طالبة واحدة وشهادة باسمها</small></button>'
+  +     '<button type="button" class="mode-btn'+(state.mode==='group'?' selected':'')+'" id="mode-group" aria-pressed="'+(state.mode==='group')+'">لعب جماعي<small>الفراشات · المتألقات · المبدعات · المبتكرات · المتميزات</small></button>'
+  +   '</div></div>'
+  +   '<div class="name-field" id="name-field"'+(state.mode==='group'?' style="display:none"':'')+'><label for="student-name">ما اسمكِ يا بطلة؟ <span class="muted">(سيظهر على شهادتكِ)</span></label>'
   +   '<input id="student-name" type="text" maxlength="40" placeholder="اكتبي اسمكِ هنا…" autocomplete="off" value="'+esc(state.name)+'"></div>'
   +   '<div class="class-field"><label for="student-class">اختاري صفكِ</label>'
   +   '<select id="student-class" required aria-describedby="class-alert">'
@@ -679,9 +739,21 @@ function showStart(){
     classAlert.classList.remove('show');
     sClick();
   });
+  function setMode(m){
+    state.mode=m; sClick();
+    document.getElementById('mode-solo').classList.toggle('selected',m==='solo');
+    document.getElementById('mode-group').classList.toggle('selected',m==='group');
+    document.getElementById('mode-solo').setAttribute('aria-pressed',m==='solo');
+    document.getElementById('mode-group').setAttribute('aria-pressed',m==='group');
+    document.getElementById('name-field').style.display=(m==='group'?'none':'');
+    document.getElementById('start-btn').textContent=(m==='group'?'ابدأن المغامرة الجماعية':'ابدئي المغامرة');
+  }
+  document.getElementById('mode-solo').addEventListener('click',function(){ setMode('solo'); });
+  document.getElementById('mode-group').addEventListener('click',function(){ setMode('group'); });
+  if(state.mode==='group') document.getElementById('start-btn').textContent='ابدأن المغامرة الجماعية';
   document.getElementById('start-btn').addEventListener('click',function(){
     var nameInput=document.getElementById('student-name');
-    if(!nameInput.value.trim()){
+    if(state.mode==='solo' && !nameInput.value.trim()){
       classAlert.textContent='اكتبي اسمكِ أولاً يا بطلة، ثم ابدئي المغامرة.';
       nameInput.classList.remove('field-error');
       void nameInput.offsetWidth;
@@ -697,6 +769,7 @@ function showStart(){
     classAlert.textContent='اختاري صفكِ أولاً يا بطلة، ثم ابدئي المغامرة.';
     if(!chosenClass()) return;
     state.name=nameInput.value.trim();
+    if(state.mode==='group'){ state.groupScores=freshGroupScores(); state.unlocked=1; state.best={}; }
     sFanfare(); showMap();
   });
   document.getElementById('student-name').addEventListener('keydown',function(e){
@@ -716,7 +789,11 @@ function showMap(){
   var allDone = STAGES.every(function(s){ return state.best[s.id]!==undefined; });
   var nextStage = STAGES.find(function(s){ return state.best[s.id]===undefined; });
   var classText = state.classroom ? ' من الصف: <b>'+esc(state.classroom)+'</b>' : '';
-  var greeting = state.name
+  var greeting = state.mode==='group'
+    ? 'مرحباً بمجموعاتنا الخمس من الصف: <b>'+esc(state.classroom)+'</b>! ' + (allDone
+        ? 'جمعتنّ نجوم المعرفة كلها، أنتنّ بطلات رقميات حقيقيات!'
+        : 'سارق النجوم ينتظرنا في «'+nextStage.title+'»، وسيتناوب الدور بعدل بين المجموعات. هل أنتنّ مستعدات؟')
+    : state.name
     ? 'مرحباً بالبطلة <b>'+esc(state.name)+'</b>'+classText+'! ' + (allDone
         ? 'لقد جمعتِ نجوم المعرفة كلها، أنتِ بطلة رقمية حقيقية!'
         : 'سارق النجوم ينتظرنا في «'+nextStage.title+'»، هل أنتِ مستعدة؟')
@@ -757,7 +834,8 @@ function showMap(){
   +   '</svg>'
   +   islands
   + '</div>'
-  + '<div class="card shelf"><h3>رفّ شاراتي</h3>'
+  + (state.mode==='group' ? '<div class="card shelf"><h3>جدول نقاط المجموعات</h3>'+groupTableHtml(null)+'</div>' : '')
+  + '<div class="card shelf"><h3>'+(state.mode==='group'?'رفّ شارات المجموعات':'رفّ شاراتي')+'</h3>'
   + '<p class="sub">شارة ذهبية عند 6 إجابات صحيحة، وفضية عند 4 أو 5، وبرونزية عند أقل من ذلك. أعيدي أي عالم لتحسين شارتكِ!</p>'
   + '<div class="badges-row">'+shelf+'</div>'
   + '<div class="map-actions">'
@@ -777,7 +855,10 @@ function showMap(){
 /* ================= quiz ================= */
 function startStage(stageId){
   var stage=STAGES[stageId-1];
-  state.run={stage:stage, qIndex:0, correct:0, points:0, answered:false, hintUsed:false};
+  state.run={stage:stage, qIndex:0, correct:0, points:0, answered:false, hintUsed:false,
+    order:shuffle(stage.questions.map(function(_,i){return i;})),
+    groupSeq:groupTurnSequence(stage.questions.length),
+    groupCorrect:{}, lastCorrectPos:-1, correctPosRun:0};
   showQuestion(true);
 }
 function qVisual(q){
@@ -793,17 +874,26 @@ function qVisual(q){
   return '';
 }
 function showQuestion(first){
-  var run=state.run, stage=run.stage, q=stage.questions[run.qIndex];
+  var run=state.run, stage=run.stage, q=stage.questions[run.order[run.qIndex]];
+  var turnGroup = state.mode==='group' ? run.groupSeq[run.qIndex] : null;
   run.answered=false; run.hintUsed=false;
   setTopLeft(scoreChips());
   var opts, correctText;
   if(q.type==='tf'){
     opts=[{html:'صح', val:true},{html:'خطأ', val:false}];
+    if(Math.random()<0.5) opts.reverse();
     correctText=q.a?'صح':'خطأ';
   }else{
     opts=shuffle(q.options).map(function(o){ return {html:o, val:o}; });
     correctText=q.a;
   }
+  var correctPos=opts.findIndex(function(o){ return o.val===q.a; });
+  if(correctPos===run.lastCorrectPos && run.correctPosRun>=2 && opts.length>1){
+    var swapTo=(correctPos+1)%opts.length;
+    var tmp=opts[correctPos]; opts[correctPos]=opts[swapTo]; opts[swapTo]=tmp;
+    correctPos=swapTo;
+  }
+  if(correctPos===run.lastCorrectPos) run.correctPosRun++; else { run.lastCorrectPos=correctPos; run.correctPosRun=1; }
   run.correctText=correctText; run.currentOpts=opts;
   var letters=['أ','ب','ج'];
   var letterColors=['var(--pink)','var(--teal)','var(--purple)'];
@@ -825,9 +915,10 @@ function showQuestion(first){
   + '<div class="progress-wrap"><div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="'+run.qIndex+'" aria-label="تقدّم الأسئلة">'
   + '<div class="progress-fill" style="width:'+(run.qIndex/6*100)+'%"></div></div>'
   + '<div class="progress-meta"><span>السؤال '+(run.qIndex+1)+' من 6</span><span class="dots" aria-hidden="true">'+dots+'</span></div></div>'
-  + (first? mrBubble(stage.mission,'wave') : '<div id="mr-slot">'+mrBubble('ركّزي جيداً يا بطلة، أنا واثق بكِ!','happy')+'</div>')
+  + (turnGroup ? '<div class="turn-banner" style="background:linear-gradient(160deg,'+turnGroup.color+','+turnGroup.color2+')"><small>الدور الآن على</small>مجموعة '+turnGroup.name+'</div>' : '')
+  + (first? mrBubble(stage.mission,'wave') : '<div id="mr-slot">'+mrBubble(state.mode==='group'?'ركّزن جيداً يا بطلات، أنا واثق بكنّ!':'ركّزي جيداً يا بطلة، أنا واثق بكِ!','happy')+'</div>')
   + '<div class="card q-card" style="--stage-c:'+stage.color+';margin-top:20px">'
-  +   '<span class="q-type">'+(q.type==='tf'?'صح أم خطأ؟':'اختاري الإجابة الصحيحة')+'</span>'
+  +   '<span class="q-type">'+(q.type==='tf'?'صح أم خطأ؟':(state.mode==='group'?'اخترن الإجابة الصحيحة':'اختاري الإجابة الصحيحة'))+'</span>'
   +   '<div class="q-text">'+q.q+'</div>'
   +   qVisual(q)
   +   '<div class="options'+(q.type==='tf'?' tf':'')+'" id="options">'+optsHtml+'</div>'
@@ -854,8 +945,10 @@ function showQuestion(first){
   window.scrollTo(0,0);
 }
 function answer(opt, btn){
-  var run=state.run, stage=run.stage, q=stage.questions[run.qIndex];
+  var run=state.run, stage=run.stage, q=stage.questions[run.order[run.qIndex]];
   if(run.answered) return;
+  var turnGroup = state.mode==='group' ? run.groupSeq[run.qIndex] : null;
+  if(turnGroup) state.groupScores[turnGroup.name].turns++;
   run.answered=true;
   var isCorrect = q.type==='tf' ? (opt.val===q.a) : (opt.val===q.a);
   var buttons=app.querySelectorAll('.opt');
@@ -869,16 +962,21 @@ function answer(opt, btn){
   var fb=document.getElementById('feedback');
   if(isCorrect){
     run.correct++; run.points+=100;
+    if(turnGroup){
+      state.groupScores[turnGroup.name].points+=100;
+      state.groupScores[turnGroup.name].correct++;
+      run.groupCorrect[turnGroup.name]=(run.groupCorrect[turnGroup.name]||0)+1;
+    }
     document.getElementById('run-stars').textContent=run.correct;
     document.getElementById('run-points').textContent=run.points;
     sCorrect(); confetti(34);
     app.querySelectorAll('.mr-row .char').forEach(function(c){ c.classList.remove('wave-tilt','float-b'); c.classList.add('jump'); });
     fb.className='feedback show good';
-    fb.innerHTML='<div class="fb-title">'+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'<span class="plus">+100 نقطة ونجمة</span></div>'+q.why;
+    fb.innerHTML='<div class="fb-title">'+(turnGroup?'أحسنتِ يا مجموعة '+turnGroup.name+'! ':'')+PRAISE[Math.floor(Math.random()*PRAISE.length)]+'<span class="plus">+100 نقطة ونجمة</span></div>'+q.why;
   }else{
     sWrong();
     fb.className='feedback show bad';
-    fb.innerHTML='<div class="fb-title">'+ENCOURAGE[Math.floor(Math.random()*ENCOURAGE.length)]+'</div>'
+    fb.innerHTML='<div class="fb-title">'+(turnGroup?'محاولة شجاعة يا مجموعة '+turnGroup.name+'! ':'')+ENCOURAGE[Math.floor(Math.random()*ENCOURAGE.length)]+'</div>'
       +'الإجابة الصحيحة هي: <b>'+run.correctText+'</b>. '+q.why;
   }
   var hintBtn=document.getElementById('hint-btn'); if(hintBtn) hintBtn.disabled=true;
@@ -922,14 +1020,20 @@ function finishStage(){
   sFanfare(); confetti(70);
   var stars='';
   for(var i=0;i<6;i++) stars+=icon(i<run.correct?'star':'starOff');
-  var msg = run.correct===6 ? 'علامة كاملة! جمعتِ نجوم «'+stage.title+'» كلها.'
-    : run.correct>=4 ? 'عمل رائع! نجوم «'+stage.title+'» عادت تلمع من جديد.'
-    : 'أكملتِ «'+stage.title+'» بشجاعة! أعيدي اللعب متى شئتِ لتحسين شارتكِ.';
+  var msg = state.mode==='group'
+    ? (run.correct===6 ? 'علامة كاملة! جمعتنّ نجوم «'+stage.title+'» كلها.'
+      : run.correct>=4 ? 'عمل رائع يا مجموعاتنا! نجوم «'+stage.title+'» عادت تلمع من جديد.'
+      : 'أكملتنّ «'+stage.title+'» بشجاعة! يمكنكنّ إعادة اللعب لتحسين النتيجة.')
+    : (run.correct===6 ? 'علامة كاملة! جمعتِ نجوم «'+stage.title+'» كلها.'
+      : run.correct>=4 ? 'عمل رائع! نجوم «'+stage.title+'» عادت تلمع من جديد.'
+      : 'أكملتِ «'+stage.title+'» بشجاعة! أعيدي اللعب متى شئتِ لتحسين شارتكِ.');
   app.innerHTML=
   '<section class="screen"><div class="card celebrate">'
   + '<div class="chars"><div class="char noor jump">'+nourImg()+'</div>'
   + '<div class="char mr jump">'+mrImg()+'</div></div>'
-  + '<h2>'+(stage.id===5?'أكملتِ المغامرة كلها يا بطلة!':'أحسنتِ! أكملتِ '+stage.title)+'</h2>'
+  + '<h2>'+(state.mode==='group'
+      ? (stage.id===5?'أكملتنّ المغامرة كلها يا بطلات!':'أحسنتنّ! أكملتنّ '+stage.title)
+      : (stage.id===5?'أكملتِ المغامرة كلها يا بطلة!':'أحسنتِ! أكملتِ '+stage.title))+'</h2>'
   + (allDone && state.classroom
       ? '<p class="score-line">'+(state.name?'البطلة <b>'+esc(state.name)+'</b> · ':'')+'الصف: '+esc(state.classroom)+'</p>'
       : '')
@@ -937,10 +1041,13 @@ function finishStage(){
   + '<div class="big-medal medal">'+medalSVG(stage,level)+'</div>'
   + '<div><span class="level-pill" style="background:linear-gradient(160deg,'+stage.color+','+stage.color2+')">شارة '+stage.badge+' · '+LEVELS[level].ar+'</span></div>'
   + '<div class="stars-row" aria-label="'+run.correct+' نجوم من 6">'+stars+'</div>'
-  + '<p class="score-line">أجبتِ عن <b>'+run.correct+' من 6</b> أسئلة إجابة صحيحة، وجمعتِ <b>'+run.points+' نقطة</b> في هذا العالم.'
-  + (prevBest!==undefined && !isNewBest ? '<br><span class="muted">أفضل نتيجة لكِ في هذا العالم محفوظة: '+prevBest+' من 6، وشارتكِ لم تتغير.</span>' : '')
-  + (prevBest!==undefined && isNewBest ? '<br><span class="muted">نتيجة جديدة أفضل من قبل، وشارتكِ ارتقت!</span>' : '')
-  + '</p>'
+  + (state.mode==='group'
+      ? '<p class="score-line">أجبتنّ عن <b>'+run.correct+' من 6</b> أسئلة إجابة صحيحة، وجمعتنّ <b>'+run.points+' نقطة</b> في هذا العالم.</p>'
+        + '<h3 style="margin-top:18px">جدول نقاط المجموعات بعد هذا العالم</h3>' + groupTableHtml(run.groupCorrect)
+      : '<p class="score-line">أجبتِ عن <b>'+run.correct+' من 6</b> أسئلة إجابة صحيحة، وجمعتِ <b>'+run.points+' نقطة</b> في هذا العالم.'
+        + (prevBest!==undefined && !isNewBest ? '<br><span class="muted">أفضل نتيجة لكِ في هذا العالم محفوظة: '+prevBest+' من 6، وشارتكِ لم تتغير.</span>' : '')
+        + (prevBest!==undefined && isNewBest ? '<br><span class="muted">نتيجة جديدة أفضل من قبل، وشارتكِ ارتقت!</span>' : '')
+        + '</p>')
   + '<div class="end-actions">'
   +   (stage.id<5 ? '<button type="button" class="btn btn-pink" id="next-stage-btn">العالم التالي: '+STAGES[stage.id].title+'</button>' : '')
   +   (allDone ? '<button type="button" class="btn btn-orange" id="cert-btn2">'+icon('trophy')+' عرض شهادة البطلة</button>' : '')
@@ -960,7 +1067,7 @@ function finishStage(){
 
 /* ================= certificate ================= */
 function renderCertificate(done){
-  var name=state.name||'بطلتنا الرقمية';
+  var name=state.mode==='group' ? 'مجموعة '+winningGroup().name : (state.name||'بطلتنا الرقمية');
   var dateStr='';
   try{ dateStr=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'long',day:'numeric'}); }
   catch(e){ dateStr=new Date().toLocaleDateString(); }
@@ -1058,7 +1165,7 @@ function downloadCertificatePDF(){
 
 function showCertificate(){
   setTopLeft(scoreChips());
-  var name=state.name||'بطلتنا الرقمية';
+  var name=state.mode==='group' ? 'مجموعة '+winningGroup().name : (state.name||'بطلتنا الرقمية');
   var dateStr='';
   try{ dateStr=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'long',day:'numeric'}); }
   catch(e){ dateStr=new Date().toLocaleDateString(); }
@@ -1074,7 +1181,7 @@ function showCertificate(){
   + '<div class="cert" id="certificate"><div class="cert-inner">'
   +   '<div class="c-subject">المهارات الرقمية · الصف الرابع الابتدائي · لعبة «مغامرة البطلة الرقمية – اختبر نفسك»</div>'
   +   '<h2>شهادة تقدير البطلة الرقمية</h2>'
-  +   '<p>تُمنح هذه الشهادة بكل فخر إلى البطلة</p>'
+  +   '<p>'+(state.mode==='group'?'تُمنح هذه الشهادة بكل فخر إلى المجموعة الفائزة':'تُمنح هذه الشهادة بكل فخر إلى البطلة')+'</p>'
   +   '<div class="c-name-row cert-chars"><div class="char mr">'+mrImg()+'</div>'
   +   '<div class="c-name-block"><div><span class="c-name">'+esc(name)+'</span></div>'
   +   (state.classroom?'<div><span class="c-class">الصف: '+esc(state.classroom)+'</span></div>':'')
@@ -1117,7 +1224,7 @@ function showCertificate(){
   document.getElementById('map-btn2').addEventListener('click',function(){ sClick(); showMap(); });
   document.getElementById('again-btn').addEventListener('click',function(){
     sClick();
-    state.unlocked=1; state.best={}; state.run=null;
+    state.unlocked=1; state.best={}; state.run=null; state.groupScores=freshGroupScores();
     showStart();
   });
   window.scrollTo(0,0);
